@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ache o erro: acentos (espanhol × português)</title>
+<style>
+:root{--bg:#EEF2F4;--card:#fff;--ink:#17252E;--mute:#5B6B75;--line:#D3DCE1;--hi:#FFE27A;--ok:#1F7A52;--bad:#B42318;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--bg:#12191D;--card:#1B252B;--ink:#E7EEF1;--mute:#97A8B1;--line:#2F3D45;--hi:#7A6410;--ok:#5FCB97;--bad:#FF8A7A}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;padding:24px 16px 48px}
+main{max-width:640px;margin:0 auto}
+h1{font:700 1.7rem/1.2 Charter,"Iowan Old Style",Georgia,serif;margin:0 0 6px}
+.sub{color:var(--mute);margin:0 0 20px}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-bottom:6px}
+.bar i{display:block;height:100%;background:var(--ok);width:0;transition:width .25s}
+.cnt{color:var(--mute);font-size:.9rem;margin-bottom:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:22px 20px}
+.s{font:1.45rem/2.1 Charter,"Iowan Old Style",Georgia,serif;margin:0 0 6px}
+.w{font:inherit;color:inherit;background:none;border:0;padding:0 3px;margin:0;border-radius:4px;cursor:pointer;border-bottom:2px dotted var(--line)}
+.w:hover{background:var(--hi)}
+.w:focus-visible,.b:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.w:disabled{cursor:default}
+.w:disabled:hover{background:none}
+.w.err{background:var(--hi);border-bottom:2px solid var(--ink)}
+.w.bad{border-bottom:2px solid var(--bad);color:var(--bad)}
+.tip{color:var(--mute);font-size:.9rem;margin:0 0 16px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.b{font:600 1rem system-ui,sans-serif;padding:10px 16px;border-radius:8px;border:2px solid var(--ink);background:none;color:var(--ink);cursor:pointer}
+.b.main{background:var(--ink);color:var(--bg)}
+.fb{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
+.fb h2{font-size:1.05rem;margin:0 0 6px}
+.fb h2.ok{color:var(--ok)}.fb h2.no{color:var(--bad)}
+.fb p{margin:0 0 14px}
+.fix{font-weight:700}
+ul{padding-left:20px}li{margin-bottom:10px}
+.big{font:700 2.4rem/1 Charter,Georgia,serif;margin:4px 0 12px}
+</style>
+</head>
+<body>
+<main>
+<h1>Ache o erro: acentos</h1>
+<p class="sub">Palavras acentuadas em espanhol e não em português (e o contrário). Cada frase tem um erro ou está correta.</p>
+<div class="bar"><i id="bar"></i></div>
+<div class="cnt" id="cnt"></div>
+<section class="card" id="card" aria-live="polite"></section>
+</main>
+<script>
+// [frase com [[erro]] marcado, correção (null = frase correta), explicação]
+const D=[
+["Moro [[aquí]] perto da escola.","aqui","Em espanhol, “aquí” leva acento. Em português, as palavras oxítonas terminadas em -i não são acentuadas: aqui, ali, sim."],
+["O médico explicou o resultado com calma.",null,"Correta. Toda proparoxítona leva acento em português: médico, música, número."],
+["Meu [[tío]] mora em Recife.","tio","Em espanhol: tío, tía, día, frío. Em português, essas palavras não levam acento: tio, tia, dia, frio."],
+["Hoje o [[día]] está lindo.","dia","Mesma regra de “tio”: em português, a palavra terminada em -ia/-io não é acentuada."],
+["A prova foi muito [[facil]].","fácil","Atenção ao erro inverso. Em português, “fácil” leva acento (paroxítona terminada em -l), como em “difícil”."],
+["[[Qué]] horas são agora?","Que","Em espanhol, as palavras interrogativas levam acento (qué, cómo, dónde, cuánto). Em português, não: que, como, onde, quanto."],
+["Ele estuda [[economía]] na universidade.","economia","Em espanhol, -ía leva acento (economía, tecnología, energía). Em português: economia, tecnologia, energia."],
+["Gosto de ouvir [[musica]] quando corro.","música","Em português, “música” leva acento, pois toda proparoxítona é acentuada. Não generalize que “português não acentua”."],
+["[[María]] mora em Fortaleza.","Maria","Nomes terminados em -ía no espanhol (María, Lucía, Sofía) perdem o acento em português: Maria, Lúcia/Lucia, Sofia."],
+["Fez muito [[frío]] ontem à noite.","frio","Mesma regra de “tio” e “dia”: em português, frio."],
+["Aqui no Brasil o café é forte.",null,"Correta. “Café” é oxítona terminada em -é e leva acento nas duas línguas."],
+["Preciso do teu [[teléfono]].","telefone","Em espanhol, “teléfono” é proparoxítona e leva acento. Em português, “telefone” é paroxítona terminada em -e e não leva acento."],
+["Os [[jóvenes]] gostam de futebol.","jovens","Em português, “jovens” é paroxítona terminada em -ens e não leva acento (também mudam as letras: -en → -em)."],
+["Ela fala [[inglés]] muito bem.","inglês","Em espanhol, “inglés” leva acento agudo. Em português, leva acento circunflexo: inglês, francês, português, mês, três."],
+["Meu [[pais]] fica na América do Sul.","país","Aqui o acento é obrigatório e muda o sentido: “país” (nação) × “pais” (pai e mãe)."],
+["O banco fica [[allí]] na esquina.","ali","Em português: ali, sem acento (e com um só l)."],
+["Sua [[alegría]] contagia todo mundo.","alegria","Em português, alegria, sem acento."],
+["[[Cómo]] você chegou até aqui?","Como","Em português, o interrogativo não leva acento: como, que, onde, quanto."],
+["Eles [[tem]] muitos livros em casa.","têm","No plural (eles/elas), “têm” leva circunflexo e se distingue do singular “tem” (ele/ela). O mesmo vale para vem × vêm e mantém × mantêm."],
+["Quanto custa este livro?",null,"Correta. “Quanto” não leva acento em português (espanhol: cuánto)."],
+["Ela trabalha com [[tecnología]].","tecnologia","Em português: tecnologia, biologia, geografia, sem acento."]
+];
+const $=id=>document.getElementById(id);
+let i=0,score=0,picked=null,missed=[];
+const clean=w=>w.replace(/\[\[|\]\]/g,"");
+function view(){
+  const [t,fix,note]=D[i], ws=t.split(" "), ei=ws.findIndex(w=>w.includes("[["));
+  const done=picked!==null;
+  $("bar").style.width=(i+(done?1:0))/D.length*100+"%";
+  $("cnt").textContent="Frase "+(i+1)+" de "+D.length;
+  const html=ws.map((w,k)=>{
+    let c="w"; if(done){ if(k===ei)c+=" err"; else if(k===picked)c+=" bad"; }
+    return '<button class="'+c+'" data-k="'+k+'"'+(done?" disabled":"")+'>'+clean(w)+'</button>';
+  }).join(" ");
+  let out='<p class="s">'+html+'</p>';
+  if(!done){
+    out+='<p class="tip">Toque na palavra com erro. Se a frase estiver certa, use o botão.</p><div class="row"><button class="b" data-k="ok">Está correta</button></div>';
+  }else{
+    const ok=(ei<0&&picked==="ok")||picked===ei;
+    const head=ok?"Correto.":"Não foi dessa vez.";
+    const msg=ei<0?(ok?"A frase realmente estava correta.":"Esta frase estava correta."):"O erro estava em “"+clean(ws[ei]).replace(/[.,:;?!]+$/,"")+"”. Use <span class='fix'>“"+fix+"”</span>.";
+    out+='<div class="fb"><h2 class="'+(ok?"ok":"no")+'">'+head+'</h2><p>'+msg+'</p><p>'+note+'</p><button class="b main" id="next">'+(i<D.length-1?"Próxima frase":"Ver resultado")+'</button></div>';
+  }
+  $("card").innerHTML=out;
+  if(done)$("next").focus();
+}
+function pick(p){
+  if(picked!==null)return;
+  const ei=D[i][0].split(" ").findIndex(w=>w.includes("[["));
+  picked=p;
+  if((ei<0&&p==="ok")||p===ei)score++; else missed.push(i);
+  view();
+}
+function end(){
+  $("bar").style.width="100%"; $("cnt").textContent="Resultado";
+  let l=missed.map(n=>{const [t,f]=D[n];return "<li>"+t.split(" ").map(w=>w.includes("[[")?"<b>"+clean(w)+"</b>":w).join(" ")+(f?" → <span class='fix'>"+f+"</span>":" (estava correta)")+"</li>";}).join("");
+  $("card").innerHTML='<div class="big">'+score+' de '+D.length+'</div><p>'+(missed.length?"Revise as frases em que errou:":"Nenhum erro. Excelente.")+'</p>'+(l?"<ul>"+l+"</ul>":"")+'<button class="b main" id="again">Refazer</button>';
+  $("again").onclick=()=>{i=0;score=0;picked=null;missed=[];view();};
+}
+$("card").addEventListener("click",e=>{
+  const b=e.target.closest("button"); if(!b)return;
+  if(b.id==="next"){ if(i<D.length-1){i++;picked=null;view();}else end(); return; }
+  if(b.dataset.k!==undefined) pick(b.dataset.k==="ok"?"ok":+b.dataset.k);
+});
+view();
+</script>
+</body>
+</html>
